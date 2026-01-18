@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Boston Busyness | Find Quieter Times</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --boston-green: #0A4D3C;
+            --boston-green-light: #0D6B52;
+            --gold: #C9A227;
+            --gold-light: #D4B044;
+            --brick: #8B4513;
+            --cream: #FAF8F5;
+            --warm-white: #FFFEFA;
+            --slate: #2C3E50;
+            --muted: #6B7C8A;
+            --border: #E8E4DD;
+            --quiet: #2ECC71;
+            --moderate: #F1C40F;
+            --busy: #E67E22;
+            --very-busy: #E74C3C;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--cream);
+            color: var(--slate);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* Subtle texture */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23000000' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--boston-green) 0%, var(--boston-green-light) 100%);
+            padding: 1.5rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 20px rgba(10, 77, 60, 0.15);
+        }
+
+        .header-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 44px;
+            height: 44px;
+            background: var(--gold);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .logo-text h1 {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: white;
+            letter-spacing: -0.02em;
+        }
+
+        .logo-text p {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.75);
+            font-weight: 400;
+        }
+
+        .current-time {
+            color: rgba(255,255,255,0.9);
+            font-size: 0.9rem;
+            text-align: right;
+        }
+
+        .current-time strong {
+            display: block;
+            font-size: 1.1rem;
+        }
+
+        main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .search-card {
+            background: var(--warm-white);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 4px 30px rgba(0,0,0,0.06);
+            margin-bottom: 2rem;
+        }
+
+        .search-row {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .search-input-wrapper {
+            flex: 1;
+            min-width: 250px;
+            position: relative;
+        }
+
+        .search-input-wrapper::before {
+            content: '🔍';
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.1rem;
+            opacity: 0.5;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 1rem 1rem 1rem 3rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.2s;
+            background: var(--warm-white);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--boston-green);
+            box-shadow: 0 0 0 4px rgba(10, 77, 60, 0.1);
+        }
+
+        .neighborhood-select {
+            min-width: 180px;
+            padding: 1rem 2.5rem 1rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: inherit;
+            background: var(--warm-white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%236B7C8A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") no-repeat right 0.75rem center;
+            background-size: 18px;
+            appearance: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .neighborhood-select:focus {
+            outline: none;
+            border-color: var(--boston-green);
+        }
+
+        .search-btn {
+            padding: 1rem 2rem;
+            background: var(--boston-green);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            white-space: nowrap;
+        }
+
+        .search-btn:hover:not(:disabled) {
+            background: var(--boston-green-light);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(10, 77, 60, 0.25);
+        }
+
+        .search-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .quick-picks {
+            margin-top: 1.25rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .quick-picks-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--muted);
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+        }
+
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .chip {
+            padding: 0.5rem 1rem;
+            background: var(--cream);
+            border: 1px solid var(--border);
+            border-radius: 100px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .chip:hover {
+            background: var(--gold);
+            border-color: var(--gold);
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        /* Results Section */
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .results-title {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.75rem;
+            color: var(--boston-green);
+        }
+
+        .results-meta {
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .venue-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 480px) {
+            .venue-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .venue-card {
+            background: var(--warm-white);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+
+        .venue-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+        }
+
+        .venue-top {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
+        .venue-info h3 {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.2rem;
+            color: var(--slate);
+            margin-bottom: 0.25rem;
+            line-height: 1.3;
+        }
+
+        .venue-address {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .venue-type {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            background: rgba(10, 77, 60, 0.08);
+            color: var(--boston-green);
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .live-badge {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0.5rem 0.75rem;
+            border-radius: 10px;
+            min-width: 70px;
+        }
+
+        .live-badge.quiet { background: rgba(46, 204, 113, 0.12); }
+        .live-badge.moderate { background: rgba(241, 196, 15, 0.15); }
+        .live-badge.busy { background: rgba(230, 126, 34, 0.12); }
+        .live-badge.very-busy { background: rgba(231, 76, 60, 0.12); }
+
+        .live-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-bottom: 0.25rem;
+            animation: pulse 2s infinite;
+        }
+
+        .live-indicator.quiet { background: var(--quiet); }
+        .live-indicator.moderate { background: var(--moderate); }
+        .live-indicator.busy { background: var(--busy); }
+        .live-indicator.very-busy { background: var(--very-busy); }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(0.9); }
+        }
+
+        .live-text {
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .live-text.quiet { color: var(--quiet); }
+        .live-text.moderate { color: #D4A017; }
+        .live-text.busy { color: var(--busy); }
+        .live-text.very-busy { color: var(--very-busy); }
+
+        .venue-body {
+            padding: 1.25rem 1.5rem;
+        }
+
+        .busyness-now {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .busyness-label {
+            font-size: 0.8rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .busyness-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .busyness-value.quiet { color: var(--quiet); }
+        .busyness-value.moderate { color: #D4A017; }
+        .busyness-value.busy { color: var(--busy); }
+        .busyness-value.very-busy { color: var(--very-busy); }
+
+        .progress-bar {
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 1.25rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .progress-fill.quiet { background: linear-gradient(90deg, #27AE60, var(--quiet)); }
+        .progress-fill.moderate { background: linear-gradient(90deg, #F39C12, var(--moderate)); }
+        .progress-fill.busy { background: linear-gradient(90deg, #D35400, var(--busy)); }
+        .progress-fill.very-busy { background: linear-gradient(90deg, #C0392B, var(--very-busy)); }
+
+        .hour-chart {
+            margin-bottom: 1.25rem;
+        }
+
+        .hour-chart-label {
+            font-size: 0.75rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .hour-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 50px;
+        }
+
+        .hour-bar {
+            flex: 1;
+            min-width: 6px;
+            background: var(--border);
+            border-radius: 2px 2px 0 0;
+            transition: all 0.2s;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .hour-bar:hover {
+            filter: brightness(0.9);
+        }
+
+        .hour-bar.current {
+            box-shadow: inset 0 0 0 2px var(--slate);
+        }
+
+        .hour-bar.quiet { background: var(--quiet); }
+        .hour-bar.moderate { background: var(--moderate); }
+        .hour-bar.busy { background: var(--busy); }
+        .hour-bar.very-busy { background: var(--very-busy); }
+
+        .hour-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.35rem;
+        }
+
+        .hour-labels span {
+            font-size: 0.65rem;
+            color: var(--muted);
+        }
+
+        .best-time {
+            background: rgba(10, 77, 60, 0.06);
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .best-time-icon {
+            font-size: 1.25rem;
+        }
+
+        .best-time-content {
+            flex: 1;
+        }
+
+        .best-time-label {
+            font-size: 0.7rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .best-time-value {
+            font-weight: 600;
+            color: var(--boston-green);
+        }
+
+        /* States */
+        .state-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 4rem 2rem;
+            text-align: center;
+        }
+
+        .state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.8;
+        }
+
+        .state-title {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.5rem;
+            color: var(--slate);
+            margin-bottom: 0.5rem;
+        }
+
+        .state-text {
+            color: var(--muted);
+            max-width: 400px;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid var(--border);
+            border-top-color: var(--boston-green);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-box {
+            background: rgba(231, 76, 60, 0.08);
+            border: 1px solid rgba(231, 76, 60, 0.2);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+            max-width: 500px;
+        }
+
+        .error-box h4 {
+            color: var(--very-busy);
+            margin-bottom: 0.25rem;
+        }
+
+        .error-box p {
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--muted);
+            font-size: 0.85rem;
+            margin-top: 2rem;
+        }
+
+        footer a {
+            color: var(--boston-green);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* Hide sections by default */
+        #results-section,
+        #loading-state,
+        #error-state {
+            display: none;
+        }
+
+        @media (max-width: 640px) {
+            header {
+                padding: 1rem;
+            }
+
+            .header-inner {
+                flex-direction: column;
+                gap: 0.75rem;
+                text-align: center;
+            }
+
+            .current-time {
+                text-align: center;
+            }
+
+            main {
+                padding: 1rem;
+            }
+
+            .search-card {
+                padding: 1.25rem;
+            }
+
+            .search-row {
+                flex-direction: column;
+            }
+
+            .neighborhood-select {
+                width: 100%;
+            }
+
+            .search-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-inner">
+            <div class="logo">
+                <div class="logo-icon">🏛️</div>
+                <div class="logo-text">
+                    <h1>Boston Busyness</h1>
+                    <p>Find quieter times at your favorite spots</p>
+                </div>
+            </div>
+            <div class="current-time">
+                <span id="current-day">Sunday</span>
+                <strong id="current-time">3:45 PM</strong>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="search-card">
+            <div class="search-row">
+                <div class="search-input-wrapper">
+                    <input 
+                        type="text" 
+                        class="search-input" 
+                        id="search-input"
+                        placeholder="Search coffee shops, restaurants, gyms..."
+                        onkeydown="if(event.key === 'Enter') searchVenues()"
+                    >
+                </div>
+                <select class="neighborhood-select" id="neighborhood-select">
+                    <option value="">All Boston Area</option>
+                    <option value="Back Bay, Boston">Back Bay</option>
+                    <option value="Beacon Hill, Boston">Beacon Hill</option>
+                    <option value="South End, Boston">South End</option>
+                    <option value="North End, Boston">North End</option>
+                    <option value="Seaport, Boston">Seaport</option>
+                    <option value="Downtown Boston">Downtown</option>
+                    <option value="Fenway, Boston">Fenway</option>
+                    <option value="Jamaica Plain, Boston">Jamaica Plain</option>
+                    <option value="Charlestown, Boston">Charlestown</option>
+                    <option value="Cambridge, MA">Cambridge</option>
+                    <option value="Somerville, MA">Somerville</option>
+                    <option value="Brookline, MA">Brookline</option>
+                </select>
+                <button class="search-btn" id="search-btn" onclick="searchVenues()">
+                    Search
+                </button>
+            </div>
+            <div class="quick-picks">
+                <div class="quick-picks-label">Quick searches</div>
+                <div class="chips">
+                    <button class="chip" onclick="quickSearch('coffee shops')">☕ Coffee</button>
+                    <button class="chip" onclick="quickSearch('restaurants')">🍽️ Restaurants</button>
+                    <button class="chip" onclick="quickSearch('bars')">🍺 Bars</button>
+                    <button class="chip" onclick="quickSearch('gyms')">🏋️ Gyms</button>
+                    <button class="chip" onclick="quickSearch('grocery stores')">🛒 Grocery</button>
+                    <button class="chip" onclick="quickSearch('museums')">🏛️ Museums</button>
+                    <button class="chip" onclick="quickSearch('pharmacies')">💊 Pharmacies</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="state-container">
+            <div class="state-icon">🔍</div>
+            <h2 class="state-title">Find the perfect time to visit</h2>
+            <p class="state-text">Search for venues to see how busy they are right now and find quieter times to visit.</p>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loading-state" class="state-container">
+            <div class="spinner"></div>
+            <h2 class="state-title">Finding venues...</h2>
+            <p class="state-text">Checking busyness data for Boston locations</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="error-state" class="state-container">
+            <div class="state-icon">😕</div>
+            <h2 class="state-title">Something went wrong</h2>
+            <div class="error-box">
+                <h4>Error</h4>
+                <p id="error-message">Unable to fetch venue data. Please try again.</p>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <section id="results-section">
+            <div class="results-header">
+                <h2 class="results-title" id="results-title">Results</h2>
+                <span class="results-meta" id="results-meta"></span>
+            </div>
+            <div class="venue-grid" id="venue-grid"></div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Powered by <a href="https://besttime.app" target="_blank" rel="noopener">BestTime.app</a> foot traffic data</p>
+        <p style="margin-top: 0.5rem;">Built for Bostonians 🦞</p>
+    </footer>
+
+    <script>
+        // Configuration - API calls go through our serverless function
+        const API_BASE = './api/venues';
+        
+        // Update current time display
+        function updateTime() {
+            const now = new Date();
+            const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            document.getElementById('current-day').textContent = days[now.getDay()];
+            document.getElementById('current-time').textContent = now.toLocaleTimeString('en-US', { 
+                hour: 'numeric', 
+                minute: '2-digit',
+                hour12: true 
+            });
+        }
+        updateTime();
+        setInterval(updateTime, 60000);
+
+        // UI State management
+        function showState(state) {
+            document.getElementById('empty-state').style.display = 'none';
+            document.getElementById('loading-state').style.display = 'none';
+            document.getElementById('error-state').style.display = 'none';
+            document.getElementById('results-section').style.display = 'none';
+            
+            if (state === 'empty') {
+                document.getElementById('empty-state').style.display = 'flex';
+            } else if (state === 'loading') {
+                document.getElementById('loading-state').style.display = 'flex';
+            } else if (state === 'error') {
+                document.getElementById('error-state').style.display = 'flex';
+            } else if (state === 'results') {
+                document.getElementById('results-section').style.display = 'block';
+            }
+        }
+
+        function showError(message) {
+            document.getElementById('error-message').textContent = message;
+            showState('error');
+        }
+
+        // Quick search
+        function quickSearch(term) {
+            document.getElementById('search-input').value = term;
+            searchVenues();
+        }
+
+        // Get busyness level from percentage
+        function getBusynessLevel(percent) {
+            if (percent <= 30) return 'quiet';
+            if (percent <= 55) return 'moderate';
+            if (percent <= 75) return 'busy';
+            return 'very-busy';
+        }
+
+        function getBusynessText(percent) {
+            if (percent <= 30) return 'Quiet';
+            if (percent <= 55) return 'Moderate';
+            if (percent <= 75) return 'Busy';
+            return 'Very Busy';
+        }
+
+        // Find best time to visit
+        function findBestTime(dayData, currentHour) {
+            if (!dayData || !dayData.length) return null;
+            
+            // Look at hours from now until closing (assume midnight)
+            let bestHour = -1;
+            let lowestBusyness = 101;
+            
+            for (let i = currentHour; i < 24 && i < dayData.length; i++) {
+                if (dayData[i] < lowestBusyness && dayData[i] > 0) {
+                    lowestBusyness = dayData[i];
+                    bestHour = i;
+                }
+            }
+            
+            if (bestHour === -1 || bestHour === currentHour) {
+                // Check earlier tomorrow
+                for (let i = 6; i < 12 && i < dayData.length; i++) {
+                    if (dayData[i] < lowestBusyness && dayData[i] > 0) {
+                        lowestBusyness = dayData[i];
+                        bestHour = i;
+                    }
+                }
+                if (bestHour > 0 && bestHour < currentHour) {
+                    return `Tomorrow ${formatHour(bestHour)}`;
+                }
+            }
+            
+            if (bestHour === currentHour) return 'Right now!';
+            if (bestHour > currentHour) {
+                return `Today at ${formatHour(bestHour)}`;
+            }
+            
+            return null;
+        }
+
+        function formatHour(hour) {
+            if (hour === 0) return '12 AM';
+            if (hour === 12) return '12 PM';
+            if (hour < 12) return `${hour} AM`;
+            return `${hour - 12} PM`;
+        }
+
+        // Create venue card HTML
+        function createVenueCard(venue) {
+            const currentHour = new Date().getHours();
+            const dayInt = new Date().getDay();
+            // BestTime uses Monday=0, we use Sunday=0, so convert
+            const bestTimeDayInt = dayInt === 0 ? 6 : dayInt - 1;
+            
+            // Get today's forecast data
+            let todayData = [];
+            let currentBusyness = 50;
+            
+            if (venue.day_info && venue.day_info.day_raw) {
+                todayData = venue.day_info.day_raw;
+                currentBusyness = todayData[currentHour] || 50;
+            } else if (venue.forecast && venue.forecast.length > 0) {
+                // Find today's data in weekly forecast
+                const todayForecast = venue.forecast.find(d => d.day_int === bestTimeDayInt);
+                if (todayForecast && todayForecast.day_raw) {
+                    todayData = todayForecast.day_raw;
+                    currentBusyness = todayData[currentHour] || 50;
+                }
+            }
+
+            const level = getBusynessLevel(currentBusyness);
+            const levelText = getBusynessText(currentBusyness);
+            const bestTime = findBestTime(todayData, currentHour);
+
+            // Create hour bars
+            let hourBarsHtml = '';
+            const startHour = 6; // 6 AM
+            const endHour = 24; // Midnight
+            
+            for (let h = startHour; h < endHour; h++) {
+                const value = todayData[h] || 0;
+                const barLevel = getBusynessLevel(value);
+                const isCurrent = h === currentHour;
+                const height = Math.max(value * 0.5, 3);
+                hourBarsHtml += `<div class="hour-bar ${barLevel} ${isCurrent ? 'current' : ''}" style="height: ${height}px" title="${formatHour(h)}: ${value}%"></div>`;
+            }
+
+            return `
+                <div class="venue-card">
+                    <div class="venue-top">
+                        <div class="venue-info">
+                            <h3>${venue.venue_name || 'Unknown Venue'}</h3>
+                            <p class="venue-address">${venue.venue_address || ''}</p>
+                            ${venue.venue_type ? `<span class="venue-type">${venue.venue_type.replace(/_/g, ' ')}</span>` : ''}
+                        </div>
+                        <div class="live-badge ${level}">
+                            <div class="live-indicator ${level}"></div>
+                            <span class="live-text ${level}">${levelText}</span>
+                        </div>
+                    </div>
+                    <div class="venue-body">
+                        <div class="busyness-now">
+                            <span class="busyness-label">Current busyness</span>
+                            <span class="busyness-value ${level}">${currentBusyness}%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill ${level}" style="width: ${currentBusyness}%"></div>
+                        </div>
+                        <div class="hour-chart">
+                            <div class="hour-chart-label">Today's forecast (6AM–12AM)</div>
+                            <div class="hour-bars">${hourBarsHtml}</div>
+                            <div class="hour-labels">
+                                <span>6AM</span>
+                                <span>12PM</span>
+                                <span>6PM</span>
+                                <span>12AM</span>
+                            </div>
+                        </div>
+                        ${bestTime ? `
+                        <div class="best-time">
+                            <span class="best-time-icon">⏰</span>
+                            <div class="best-time-content">
+                                <div class="best-time-label">Best time for smaller crowds</div>
+                                <div class="best-time-value">${bestTime}</div>
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Main search function
+        async function searchVenues() {
+            const query = document.getElementById('search-input').value.trim();
+            const neighborhood = document.getElementById('neighborhood-select').value;
+            
+            if (!query) {
+                alert('Please enter a search term');
+                return;
+            }
+
+            const searchBtn = document.getElementById('search-btn');
+            searchBtn.disabled = true;
+            showState('loading');
+
+            try {
+                // Build the search query
+                let searchQuery = query;
+                if (neighborhood) {
+                    searchQuery += ` in ${neighborhood}`;
+                } else {
+                    searchQuery += ' in Boston, MA';
+                }
+
+                // Call our API endpoint
+                const response = await fetch(`${API_BASE}?q=${encodeURIComponent(searchQuery)}`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                if (!data.venues || data.venues.length === 0) {
+                    showError('No venues found. Try a different search term or neighborhood.');
+                    return;
+                }
+
+                // Render results
+                const grid = document.getElementById('venue-grid');
+                grid.innerHTML = data.venues.map(createVenueCard).join('');
+                
+                document.getElementById('results-title').textContent = 
+                    `${query.charAt(0).toUpperCase() + query.slice(1)}${neighborhood ? ` in ${neighborhood.split(',')[0]}` : ' in Boston'}`;
+                document.getElementById('results-meta').textContent = 
+                    `${data.venues.length} venue${data.venues.length !== 1 ? 's' : ''} found`;
+                
+                showState('results');
+
+            } catch (error) {
+                console.error('Search error:', error);
+                showError(error.message || 'Unable to fetch venue data. Please try again.');
+            } finally {
+                searchBtn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
